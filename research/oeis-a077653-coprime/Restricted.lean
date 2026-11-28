@@ -3,7 +3,7 @@ import OMAStatements.S_oeis_a077653
 /-!
 # A077653: Cloitre's conjecture holds exactly for primitive initial triples
 
-Youssef BERHAYLA, with the assistance of Claude.
+Youssef BERHAYLA (@Youssef000299), with the assistance of Claude.
 
 Let `z(1)=x, z(2)=y, z(3)=w, z(n) = |z(n-1) - z(n-2) - z(n-3)|` with `x y w : ℕ`, let
 `M(n)` be its running maximum and `g = gcd(x, y, w)`. If the sequence is unbounded:
@@ -245,7 +245,8 @@ theorem maxUpTo_le (B : ℤ) (hB : 0 ≤ B) : ∀ n, (∀ k, 1 ≤ k → k ≤ n
     show max (maxUpTo (x : ℤ) (y : ℤ) (w : ℤ) n) (S (n+1)) ≤ B
     exact max_le (maxUpTo_le B hB n (fun k h1 h2 => h k h1 (by omega))) (h (n+1) (by omega) le_rfl)
 
-/-- **Cloitre's conjecture for primitive triples.** -/
+/-- **Cloitre's conjecture for primitive triples.**
+Author: Youssef BERHAYLA (@Youssef000299), with the assistance of Claude. -/
 theorem restricted (hg : Nat.gcd (Nat.gcd x y) w = 1)
     (hunb : ∀ B : ℤ, ∃ n : ℕ, 1 ≤ n ∧ B < seq x y w n) :
     ∃ N : ℕ, ∃ C : ℤ, ∀ n : ℕ, N < n →
@@ -469,7 +470,8 @@ theorem primitive_part (x y w : ℕ) (hunb : ∀ B : ℤ, ∃ n : ℕ, 1 ≤ n �
     rw [hscale n] at hn
     exact lt_of_mul_lt_mul_left hn (by positivity)
 
-/-- **Every unbounded sequence:** `M(n) = g · ⌊√(n + C)⌋` for large `n`, with `g = gcd(x, y, w)`. -/
+/-- **Every unbounded sequence:** `M(n) = g · ⌊√(n + C)⌋` for large `n`, with `g = gcd(x, y, w)`.
+Author: Youssef BERHAYLA (@Youssef000299), with the assistance of Claude. -/
 theorem general (x y w : ℕ) (hunb : ∀ B : ℤ, ∃ n : ℕ, 1 ≤ n ∧ B < seq x y w n) :
     ∃ N : ℕ, ∃ C : ℤ, ∀ n : ℕ, N < n →
       maxUpTo x y w n
@@ -480,7 +482,8 @@ theorem general (x y w : ℕ) (hunb : ∀ B : ℤ, ∃ n : ℕ, 1 ≤ n ∧ B < 
   rw [← hg, ← h n hn, ← maxUpTo_scale g x' y' w' n, ← hx, ← hy, ← hw]
 
 /-- **Cloitre's formula holds exactly for primitive triples.** For an unbounded sequence,
-`M(n) = ⌊√(n + C)⌋` eventually, for some `C`, if and only if `gcd(x, y, w) = 1`. -/
+`M(n) = ⌊√(n + C)⌋` eventually, for some `C`, if and only if `gcd(x, y, w) = 1`.
+Author: Youssef BERHAYLA (@Youssef000299), with the assistance of Claude. -/
 theorem cloitre_iff (x y w : ℕ) (hunb : ∀ B : ℤ, ∃ n : ℕ, 1 ≤ n ∧ B < seq x y w n) :
     (∃ N : ℕ, ∃ C : ℤ, ∀ n : ℕ, N < n →
       maxUpTo x y w n = Int.floor (Real.sqrt ((n : ℝ) + (C : ℝ))))
