@@ -1,13 +1,15 @@
 import OMAStatements.S_oeis_a077653
 
 /-!
-# A077653: Cloitre's conjecture holds for primitive initial triples
+# A077653: Cloitre's conjecture holds exactly for primitive initial triples
 
 Youssef BERHAYLA, with the assistance of Claude.
 
-For `x y w : ℕ` with `gcd(x, y, w) = 1`, if the sequence
-`z(1)=x, z(2)=y, z(3)=w, z(n) = |z(n-1) - z(n-2) - z(n-3)|` is unbounded, then
-`M(n) = ⌊√(n + C)⌋` for all large `n`.
+Let `z(1)=x, z(2)=y, z(3)=w, z(n) = |z(n-1) - z(n-2) - z(n-3)|` with `x y w : ℕ`, let
+`M(n)` be its running maximum and `g = gcd(x, y, w)`. If the sequence is unbounded:
+* `restricted`: if `g = 1`, then `M(n) = ⌊√(n + C)⌋` for all large `n`;
+* `general`: in every case, `M(n) = g · ⌊√(n + C)⌋` for all large `n`;
+* `cloitre_iff`: Cloitre's formula `M(n) = ⌊√(n + C)⌋` eventually holds iff `g = 1`.
 
 Proof idea. For a window `(a, b, c)` put `D = c - a`. The next window has
 `D' = |D - b| - b`, so `|D|` never increases, and it strictly decreases when `1 ≤ b < D`.
@@ -406,5 +408,116 @@ theorem restricted (hg : Nat.gcd (Nat.gcd x y) w = 1)
       _ = (r : ℝ) + 1 := Real.sqrt_sq (by positivity)
 
 end
+
+
+/-! ## Every gcd: scaling reduces to the primitive case -/
+
+theorem seq_scale (g a b c : ℕ) : ∀ n,
+    seq ((g*a : ℕ) : ℤ) ((g*b : ℕ) : ℤ) ((g*c : ℕ) : ℤ) n = (g : ℤ) * seq (a : ℤ) (b : ℤ) (c : ℤ) n
+  | 0 => by simp [seq]
+  | 1 => by show ((g*a : ℕ) : ℤ) = (g : ℤ) * (a : ℤ); push_cast; ring
+  | 2 => by show ((g*b : ℕ) : ℤ) = (g : ℤ) * (b : ℤ); push_cast; ring
+  | 3 => by show ((g*c : ℕ) : ℤ) = (g : ℤ) * (c : ℤ); push_cast; ring
+  | n+4 => by
+    show |seq ((g*a : ℕ) : ℤ) ((g*b : ℕ) : ℤ) ((g*c : ℕ) : ℤ) (n+3)
+        - seq ((g*a : ℕ) : ℤ) ((g*b : ℕ) : ℤ) ((g*c : ℕ) : ℤ) (n+2)
+        - seq ((g*a : ℕ) : ℤ) ((g*b : ℕ) : ℤ) ((g*c : ℕ) : ℤ) (n+1)|
+      = (g : ℤ) * |seq (a : ℤ) (b : ℤ) (c : ℤ) (n+3) - seq (a : ℤ) (b : ℤ) (c : ℤ) (n+2)
+        - seq (a : ℤ) (b : ℤ) (c : ℤ) (n+1)|
+    rw [seq_scale g a b c (n+3), seq_scale g a b c (n+2), seq_scale g a b c (n+1), ← mul_sub,
+      ← mul_sub, abs_mul, abs_of_nonneg (by positivity : (0:ℤ) ≤ g)]
+
+theorem maxUpTo_scale (g a b c : ℕ) : ∀ n,
+    maxUpTo ((g*a : ℕ) : ℤ) ((g*b : ℕ) : ℤ) ((g*c : ℕ) : ℤ) n
+      = (g : ℤ) * maxUpTo (a : ℤ) (b : ℤ) (c : ℤ) n
+  | 0 => by simp [maxUpTo]
+  | n+1 => by
+    show max (maxUpTo ((g*a : ℕ) : ℤ) ((g*b : ℕ) : ℤ) ((g*c : ℕ) : ℤ) n)
+        (seq ((g*a : ℕ) : ℤ) ((g*b : ℕ) : ℤ) ((g*c : ℕ) : ℤ) (n+1))
+      = (g : ℤ) * max (maxUpTo (a : ℤ) (b : ℤ) (c : ℤ) n) (seq (a : ℤ) (b : ℤ) (c : ℤ) (n+1))
+    rw [maxUpTo_scale g a b c n, seq_scale g a b c (n+1), mul_max_of_nonneg _ _ (by positivity)]
+
+/-- An unbounded sequence has positive gcd and splits as `g` times a primitive sequence. -/
+theorem primitive_part (x y w : ℕ) (hunb : ∀ B : ℤ, ∃ n : ℕ, 1 ≤ n ∧ B < seq x y w n) :
+    ∃ g x' y' w' : ℕ, 0 < g ∧ g = Nat.gcd (Nat.gcd x y) w ∧ x = g*x' ∧ y = g*y' ∧ w = g*w' ∧
+      Nat.gcd (Nat.gcd x' y') w' = 1 ∧
+      ∀ B : ℤ, ∃ n : ℕ, 1 ≤ n ∧ B < seq x' y' w' n := by
+  set g := Nat.gcd (Nat.gcd x y) w with hgdef
+  have hgx : g ∣ x := (Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_left _ _)
+  have hgy : g ∣ y := (Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_right _ _)
+  have hgw : g ∣ w := Nat.gcd_dvd_right _ _
+  have hx : x = g * (x / g) := (Nat.mul_div_cancel' hgx).symm
+  have hy : y = g * (y / g) := (Nat.mul_div_cancel' hgy).symm
+  have hw : w = g * (w / g) := (Nat.mul_div_cancel' hgw).symm
+  have hscale : ∀ n, seq (x : ℤ) (y : ℤ) (w : ℤ) n = (g : ℤ) * seq ((x/g : ℕ) : ℤ) ((y/g : ℕ) : ℤ) ((w/g : ℕ) : ℤ) n := by
+    intro n
+    have := seq_scale g (x/g) (y/g) (w/g) n
+    rwa [← hx, ← hy, ← hw] at this
+  have hg0 : 0 < g := by
+    rcases Nat.eq_zero_or_pos g with h | h
+    · exfalso
+      obtain ⟨n, _, hn⟩ := hunb 0
+      rw [hscale n, h] at hn
+      simp at hn
+    · exact h
+  refine ⟨g, x/g, y/g, w/g, hg0, rfl, hx, hy, hw, ?_, ?_⟩
+  · have hgxy : g ∣ Nat.gcd x y := Nat.gcd_dvd_left _ _
+    rw [Nat.gcd_div hgx hgy, Nat.gcd_div hgxy hgw, ← hgdef, Nat.div_self hg0]
+  · intro B
+    obtain ⟨n, hn1, hn⟩ := hunb ((g : ℤ) * B)
+    refine ⟨n, hn1, ?_⟩
+    rw [hscale n] at hn
+    exact lt_of_mul_lt_mul_left hn (by positivity)
+
+/-- **Every unbounded sequence:** `M(n) = g · ⌊√(n + C)⌋` for large `n`, with `g = gcd(x, y, w)`. -/
+theorem general (x y w : ℕ) (hunb : ∀ B : ℤ, ∃ n : ℕ, 1 ≤ n ∧ B < seq x y w n) :
+    ∃ N : ℕ, ∃ C : ℤ, ∀ n : ℕ, N < n →
+      maxUpTo x y w n
+        = (Nat.gcd (Nat.gcd x y) w : ℤ) * Int.floor (Real.sqrt ((n : ℝ) + (C : ℝ))) := by
+  obtain ⟨g, x', y', w', _, hg, hx, hy, hw, h1, hunb'⟩ := primitive_part x y w hunb
+  obtain ⟨N, C, h⟩ := restricted x' y' w' h1 hunb'
+  refine ⟨N, C, fun n hn => ?_⟩
+  rw [← hg, ← h n hn, ← maxUpTo_scale g x' y' w' n, ← hx, ← hy, ← hw]
+
+/-- **Cloitre's formula holds exactly for primitive triples.** For an unbounded sequence,
+`M(n) = ⌊√(n + C)⌋` eventually, for some `C`, if and only if `gcd(x, y, w) = 1`. -/
+theorem cloitre_iff (x y w : ℕ) (hunb : ∀ B : ℤ, ∃ n : ℕ, 1 ≤ n ∧ B < seq x y w n) :
+    (∃ N : ℕ, ∃ C : ℤ, ∀ n : ℕ, N < n →
+      maxUpTo x y w n = Int.floor (Real.sqrt ((n : ℝ) + (C : ℝ))))
+      ↔ Nat.gcd (Nat.gcd x y) w = 1 := by
+  constructor
+  · rintro ⟨N, C, h⟩
+    obtain ⟨N', C', h'⟩ := general x y w hunb
+    set g := Nat.gcd (Nat.gcd x y) w
+    let t : ℕ := g * (N + N' + C.natAbs + 1) + 1
+    have := le_abs_self C
+    have := abs_nonneg C
+    have hgpos : 0 < g := by
+      obtain ⟨g', _, _, _, hg'0, hg', -⟩ := primitive_part x y w hunb
+      rw [hg'] at hg'0
+      exact hg'0
+    have htN : (N : ℤ) + N' + |C| + 1 ≤ t := by
+      have : (N + N' + C.natAbs + 1 : ℕ) ≤ t := by
+        dsimp [t]; nlinarith
+      have hc : (C.natAbs : ℤ) = |C| := Int.natCast_natAbs C
+      linarith
+    have ht1 : (1 : ℤ) ≤ t := by linarith
+    have hs : (t : ℤ) ≤ (t : ℤ)^2 := by nlinarith
+    let n := ((t : ℤ)^2 - C).toNat
+    have hn : (n : ℤ) = (t : ℤ)^2 - C := Int.toNat_of_nonneg (by linarith)
+    have he := h n (by omega)
+    have hr : (n : ℝ) + (C : ℝ) = (t : ℝ)^2 := by
+      exact_mod_cast (show (n : ℤ) + C = (t : ℤ)^2 by omega)
+    rw [hr, Real.sqrt_sq (by positivity), Int.floor_natCast] at he
+    have hd := h' n (by omega)
+    rw [he] at hd
+    have hdvd : (g : ℤ) ∣ (t : ℤ) := ⟨_, hd⟩
+    have h1 : (g : ℤ) ∣ 1 := by
+      have : (t : ℤ) = g * (N + N' + C.natAbs + 1 : ℕ) + 1 := by dsimp only [t]; push_cast; try ring
+      rw [this] at hdvd
+      exact (dvd_add_right (dvd_mul_right _ _)).mp hdvd
+    exact Nat.dvd_one.mp (Int.natCast_dvd_natCast.mp (by exact_mod_cast h1))
+  · intro h1
+    exact restricted x y w h1 hunb
 
 end OMA.A077653Restricted
